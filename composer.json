@@ -10,8 +10,6 @@
 		"inflection",
 		"verbs",
 		"adjectives",
-		"jmdict",
-		"mecab",
 		"nihongo"
 	],
 	"homepage": "https://github.com/yomitai/japanese-conjugator-php",

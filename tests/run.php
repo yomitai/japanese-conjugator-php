@@ -29,7 +29,6 @@ foreach ($cases['tables'] as $case) {
 	check($name . ' (reading)', $case['arguments'][1], $table['reading']);
 	check($name . ' (type)', $case['type'], $table['type']);
 	check($name . ' (type_label)', $case['type_label'], $table['type_label']);
-	check($name . ' (alternatives)', array(), $table['alternatives']);
 	check($name . ' (inflections)', $case['inflections'], array_map('array_values', $table['inflections']));
 }
 
@@ -57,13 +56,6 @@ foreach ($cases['errors'] as $arguments) {
 $table = JapaneseConjugator::conjugate(...$cases['noun_with_suru']['arguments']);
 check('noun with suru (word)', $cases['noun_with_suru']['word'], $table['word']);
 check('noun with suru (reading)', $cases['noun_with_suru']['reading'], $table['reading']);
-
-//a na-adjective that also takes する has an alternative table
-$table = JapaneseConjugator::conjugate(...$cases['alternative']['arguments']);
-check('alternative (type)', $cases['alternative']['type'], $table['type']);
-check('alternative (count)', 1, count($table['alternatives']));
-check('alternative (alternative type)', $cases['alternative']['alternative_type'], $table['alternatives'][0]['type']);
-check('alternative (alternative word)', $cases['alternative']['alternative_word'], $table['alternatives'][0]['word']);
 
 check('katakana reading', $cases['katakana_reading']['reading'], JapaneseConjugator::conjugate(...$cases['katakana_reading']['arguments'])['reading']);
 check('only the word given', JapaneseConjugator::TYPE_ICHIDAN, JapaneseConjugator::conjugate('食べる')['type']);

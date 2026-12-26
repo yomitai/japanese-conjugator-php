@@ -5,7 +5,7 @@
 * japanese-conjugator-js is the same library in JavaScript: it takes the same arguments and returns the same result, so
 * change them together.
 *
-* $table = JapaneseConjugator::conjugate('食べる', 'たべる', 'ichidan');
+* $table = JapaneseConjugator::conjugate('食べる', 'たべる');
 */
 class JapaneseConjugator {
 
@@ -41,30 +41,32 @@ class JapaneseConjugator {
 	);
 
 	//the patterns below are only used to work out the type of a word from its spelling, see guessType()
-	const PATTERN_GODAN_KANA = '/^(あざける|あせる|いじる|いびる|うらぎる|うねる|おちいる|おもいきる|かぎる|かじる|きしる|くぎる|くつがえる|くねる|ける|コピる|さえぎる|しくじる|しげる|しゃべる|しる|すべる|せびる|そしる|ダベる|だべる|ちぎる|ちる|つねる|トチる|とちる|なじる|にぎる|ねじる|ねそべる|ののしる|はいる|はしる|はりきる|ひっくりかえる|ひねる|ビビる|びびる|ひるがえる|へる|ほじる|ほてる|ほとばしる|まいる|まじる|みなぎる|むしる|めいる|もじる|やじる|よこぎる|よみがえる|わかがえる|わりきる)$/u'; //ending in -iru or -eru, but godan
-	const PATTERN_GODAN_KANJI = '/([切斬伐入要煎炒返帰還孵知走奔疾趨齧噛嚙囓握散減捻耽毟陥頻抓捩練煉錬滑茂繁限反穿遮滾蹴翻照縊焦覆弄罵嘲耳湿喋競蘇甦参詣詰漲迸軋誹謗阿侍契猛哮痴畝翔]|[混交雑穿]じ|見くび|耽け|寝そべ|曲がりくね|野次)る$|[々㐀-䶿一-鿿].*[いきぎしじちにびみりえけげせてねべめれ]きる$/u'; //the same, written with kanji, and any verb with きる added: 読みきる
-	const PATTERN_GODAN_SURU = '/^(あてこ|か|こ|さ|す|な|なでさ|ゆ|当てこ|揺|撫でさ)する$/u'; //ending in する, but godan: こする
+	const PATTERN_GODAN_KANA = '/^(あざける|あせる|いじる|いびる|うらぎる|うねる|おちいる|おもいきる|かぎる|かじる|きしる|くぎる|くつがえる|くねる|ける|コピる|さえぎる|しくじる|しげる|しゃべる|しる|すべる|せびる|そしる|ダベる|だべる|ちぎる|ちる|つねる|トチる|とちる|なじる|にぎる|ねじる|ねそべる|ののしる|はいる|はしる|はりきる|ひっくりかえる|ひねる|ビビる|びびる|ひるがえる|へる|ほじる|ほてる|ほとばしる|まいる|まじる|みなぎる|むしる|めいる|もじる|やじる|よこぎる|よみがえる|わかがえる|わりきる)$|(かじ|しゃべ|たぎ|ちぎ|ちゃべ|つね|にじ|ひね|むし|もじ|よぎ|よじ|をひ|[にみい]ふけ|がすべ)る$|[イキギシジチニヒビピミリ]る$/u'; //ending in -iru or -eru, but godan, with their compounds (引きちぎる) and slang written in katakana (ポチる)
+	const PATTERN_GODAN_KANJI = '/([切斬伐入要煎炒返帰還孵知走奔疾趨齧噛嚙囓握散減捻耽毟陥頻抓捩練煉錬滑茂繁限反穿遮滾蹴翻照縊焦覆弄罵嘲耳湿喋競蘇甦参詣詰漲迸軋誹謗阿侍契猛哮痴畝翔]|[混交雑穿]じ|見くび|耽け|寝そべ|曲がりくね|野次|脂ぎ|駄弁|拉致|拒否|詐欺|湿気|裏目|[剪截躙陰])る$|[々㐀-䶿一-鿿].*[いきぎしじちにびみりえけげせてねべめれ]きる$/u'; //the same, written with kanji, and any verb with きる added: 読みきる
+	const PATTERN_GODAN_SURU = '/(^|を)(あてこ|か|こ|さ|す|な|なでさ|ゆ|当てこ|揺|撫でさ)する$/u'; //ending in する, but godan: こする
 	const PATTERN_GODAN_ZURU = '/(上|引)ずる$/u'; //ending in kanji + ずる, but godan: 上ずる
-	const PATTERN_ICHIDAN_KANJI = '/[見観視診看着寝寐得出似煮居射鋳経干]る$/u'; //no kana between the kanji and る to show the -iru or -eru
-	const PATTERN_NA_ADJECTIVE = '/(嫌い|きらい|ぎらい|きれい|ぎれい|違い|幸い|さいわい|ていねい|とくい|みたい|ゆうめい)$/u'; //ending in い, but na-adjectives
-	const PATTERN_SURU_REGULAR = '/^[仇価位値凸与唾噂境屯得心恋損旅暇楽汗涙禊私糊組罪蓋視]する$/u'; //single kanji + する that conjugates like 勉強する: 損する
-	const PATTERN_SURU_SPECIAL_SHI = '/^[佚僭偏冠列卒印反叛合喫圧失存察宣屈必扮接撰欲歿没決淫渇滅瀕熟熱発産律徹節絶結緘罰脱讃讒貧賛謁達逸鈍閲関面験検]する$/u'; //single kanji whose reading ends in っ or ん, used when the reading is not given: 達しない
+	const PATTERN_ICHIDAN_KANJI = '/[見観視診看着寝寐得出似煮居射鋳経干]る$|(洒落|巫山戯)る$/u'; //no kana between the kanji and る to show the -iru or -eru
+	const PATTERN_NA_ADJECTIVE = '/(嫌い|きらい|ぎらい|きれい|ぎれい|違い|幸い|さいわい|ていねい|とくい|みたい|ゆうめい|ぞんざい|ドライ)$/u'; //ending in い, but na-adjectives
+	const PATTERN_NA_ADJECTIVE_WORD = '/^(いろいろ|おしゃれ|お洒落|かわいそう|げんき|さまざま|しずか|しんせつ|じょうず|すき|たいせつ|たいへん|たくさん|だいじょうぶ|だいすき|だめ|にぎやか|のんき|ひま|ふしぎ|ふべん|へた|べんり|まじめ|まっすぐ|まれ|めちゃくちゃ|わがまま|わずか|エレガント|クール|シック|シンプル|スマート|ソフト|ハンサム|ハード|ホット|モダン|ユニーク|リアル|ルーズ|ロマンチック|一様|一生懸命|一般的|丁寧|丈夫|上品|上手|上等|下品|下手|不便|不公平|不利|不可|不可欠|不吉|不器用|不安|不平|不幸|不当|不思議|不明|不正|不満|不潔|不自由|不要|不規則|不調|不足|不運|中途半端|主要|久しぶり|乱暴|余分|余計|便利|偉大|健全|健在|偶然|僅か|優位|優秀|優美|元気|公平|公正|共通|円満|円滑|冷淡|冷酷|冷静|几帳面|切実|利口|勇敢|勤勉|十分|半端|卑怯|単一|単純|単調|危険|厄介|厳か|厳密|厳重|可哀想|可哀相|可能|同じ|同一|同様|同等|呑気|善良|器用|困難|固有|地味|垂直|壮大|変|多忙|多様|夢中|大げさ|大丈夫|大事|大切|大変|大好き|大幅|大柄|大胆|大雑把|失礼|奇妙|好き|好調|妙|妥当|婉曲|嫌|孤独|安全|安易|安静|完全|完璧|容易|密か|密接|寛容|対等|小柄|巧み|巧妙|巨大|平ら|平凡|平和|平気|平等|平行|幸せ|幸福|幸運|弱気|強力|強引|強気|強烈|強硬|当たり前|得意|得手|微か|微妙|必死|必要|忠実|快適|怠慢|急|急激|急速|悲惨|惨め|愉快|意地悪|意外|愚か|慎重|憂鬱|手ごろ|手軽|手頃|敏感|新た|新鮮|明朗|明白|明瞭|明確|普通|暇|曖昧|有利|有力|有効|有名|有望|有益|有能|朗らか|未熟|本当|本気|柔軟|格別|案外|極端|楽|様々|正常|正式|正当|正直|正確|正規|残念|残酷|気の毒|気楽|気さく|気軽|水平|永久|永遠|沢山|活発|派手|深刻|清潔|温和|温暖|満足|滅茶苦茶|滑稽|無事|無効|無口|無念|無意味|無数|無理|無知|無能|無邪気|無難|無駄|熱心|物騒|特別|特有|特殊|独特|独自|猛烈|率直|生意気|生真面目|異常|疎か|痛切|的確|皮肉|盛ん|盛大|直接|真っ暗|真っ白|真っ直ぐ|真っ赤|真っ青|真剣|真面目|短気|確か|確実|神秘的|神聖|稀|積極的|窮屈|立派|簡単|簡潔|簡素|粋|粗末|精密|精巧|純粋|素敵|素朴|素直|細か|結構|綺麗|緊急|肝心|膨大|臆病|自在|自然|自由|良好|色々|苦手|莫大|華奢|華美|著名|虚ろ|複雑|見事|規則的|親切|誠実|謙虚|豊か|豊富|豪華|貧乏|貧困|貧弱|貴重|賢明|質素|贅沢|身近|軽快|軽率|迅速|迷惑|退屈|逆|透明|過剰|過多|達者|適切|適度|適当|邪魔|重大|重要|鈍感|陰気|陽気|雑|露骨|静か|面倒|順調|頑丈|頑固|頻繁|駄目|高価|高尚|高等|高級|高速|黄色)$|(^|[^い])[らや]か$|[^目]的$|のよう$|[なよ]さそう$/u'; //the common na-adjectives, and the endings most of the others have: 穏やか, 滑らか, 積極的
+	const PATTERN_SURU_REGULAR = '/[仇価位値凸与唾噂境屯得心恋損旅暇楽汗涙禊私糊組罪蓋視]する$/u'; //single kanji + する that conjugates like 勉強する: 損する
+	const PATTERN_SURU_SPECIAL_SHI = '/[佚僭偏冠列卒印反叛合喫圧失存察宣屈必扮接撰欲歿没決淫渇滅瀕熟熱発産律徹節絶結緘罰脱讃讒貧賛謁達逸鈍閲関面験検]する$/u'; //single kanji whose reading ends in っ or ん, used when the reading is not given: 達しない
 
 	/**
 	* Build every conjugation of a verb or adjective.
 	* @param string $word The dictionary form, usually with kanji (食べる)
 	* @param string $reading The dictionary form in kana (たべる). When empty, the readings in the result repeat the written forms
-	* @param string $part_of_speech One of the TYPE_ constants, or part of speech text from JMdict ("Godan verb with 'ru'
-	* ending") or MeCab (動詞 五段・ラ行). When empty, the type is worked out from the spelling, which can be wrong
+	* @param string $type One of the TYPE_ constants. When empty, the type is worked out from the spelling, which cannot settle
+	* every word: きる is ichidan as 着る and godan as 切る
 	* @return array array('word' => ..., 'reading' => ..., 'type' => ..., 'type_label' => ..., 'inflections' =>
-	* array(array('form', 'affirmative', 'negative', 'affirmative_reading', 'negative_reading')), 'alternatives' => array of
-	* further tables in the same shape for a word that also conjugates as another class). A form that does not exist is ''
-	* @throws \InvalidArgumentException When the word is not a verb or adjective, or its ending does not fit its type
+	* array(array('form', 'affirmative', 'negative', 'affirmative_reading', 'negative_reading'))). A form that does not exist
+	* is ''
+	* @throws \InvalidArgumentException When the word is not a verb or adjective, its ending does not fit its type, or the type
+	* is not one of the TYPE_ constants
 	*/
-	public static function conjugate($word, $reading = '', $part_of_speech = '') : array {
+	public static function conjugate($word, $reading = '', $type = '') : array {
 		$word = self::trimText($word);
 		$reading = self::katakanaToHiragana(self::trimText($reading));
-		$part_of_speech = self::trimText($part_of_speech);
+		$type = self::trimText($type);
 		if ($word === '') {
 			throw new \InvalidArgumentException('A word is required');
 		}
@@ -73,25 +75,20 @@ class JapaneseConjugator {
 			$reading = $word;
 		}
 
-		$type = self::determineType($word, $reading, $part_of_speech);
-		$takes_suru = preg_match('/takes the aux\. verb suru/i', $part_of_speech) === 1;
-		if (($type === NULL && $takes_suru === TRUE) || ($type === self::TYPE_SURU && preg_match('/(する|為る)$/u', $word) === 0)) {
+		if ($type === '') {
+			$type = self::guessType($word, $reading);
+			if ($type === NULL) {
+				throw new \InvalidArgumentException('The type of this word is not clear from its spelling: pass the type if it is a verb or adjective');
+			}
+		} else if (in_array($type, array(self::TYPE_GODAN, self::TYPE_I_ADJECTIVE, self::TYPE_ICHIDAN, self::TYPE_KURU, self::TYPE_NA_ADJECTIVE, self::TYPE_SURU), TRUE) === FALSE) {
+			throw new \InvalidArgumentException('The type is not one of godan, i_adjective, ichidan, kuru, na_adjective, suru');
+		}
+		if ($type === self::TYPE_SURU && preg_match('/(する|為る)$/u', $word) === 0) {
 			//a noun that takes する (勉強) conjugates as 勉強する
 			$word .= 'する';
 			$reading .= 'する';
-			$type = self::TYPE_SURU;
 		}
-		if ($type === NULL) {
-			throw new \InvalidArgumentException('Only verbs and adjectives can be conjugated');
-		}
-
-		$result = self::buildTable($word, $reading, $has_reading, $type, $part_of_speech);
-		$result['alternatives'] = array();
-		if ($takes_suru === TRUE && $type !== self::TYPE_SURU) {
-			//a word of another class that also takes する (心配 is a na-adjective) gets the する table as well
-			$result['alternatives'][] = self::buildTable($word . 'する', $reading . 'する', $has_reading, self::TYPE_SURU, $part_of_speech);
-		}
-		return $result;
+		return self::buildTable($word, $reading, $has_reading, $type);
 	}
 
 	private static function buildForms($base, $type, $variant) : array {
@@ -292,7 +289,7 @@ class JapaneseConjugator {
 		);
 	}
 
-	private static function buildTable($word, $reading, $has_reading, $type, $part_of_speech) : array {
+	private static function buildTable($word, $reading, $has_reading, $type) : array {
 		if (self::isValidEnding($word, $type) === FALSE || self::isValidEnding($reading, $type) === FALSE) {
 			throw new \InvalidArgumentException('The word or its reading is not the dictionary form of this type of word');
 		}
@@ -300,7 +297,7 @@ class JapaneseConjugator {
 			throw new \InvalidArgumentException('The word and its reading do not have the same ending');
 		}
 
-		$variant = self::determineVariant($word, $reading, $has_reading, $type, $part_of_speech);
+		$variant = self::determineVariant($word, $reading, $has_reading, $type);
 		$written = self::buildForms($word, $type, $variant);
 		$spoken = self::buildForms($reading, $type, $variant);
 
@@ -325,91 +322,23 @@ class JapaneseConjugator {
 	}
 
 	/**
-	* Decide the word class from the part of speech, then from the spelling.
-	* @param string $word
-	* @param string $reading
-	* @param string $part_of_speech
-	* @return string|null One of the TYPE_ constants, or NULL when the word cannot be conjugated
-	*/
-	private static function determineType($word, $reading, $part_of_speech) : ?string {
-		if ($part_of_speech === '') {
-			return self::guessType($word, $reading);
-		}
-		if (in_array($part_of_speech, array(self::TYPE_GODAN, self::TYPE_I_ADJECTIVE, self::TYPE_ICHIDAN, self::TYPE_KURU, self::TYPE_NA_ADJECTIVE, self::TYPE_SURU), TRUE) === TRUE) {
-			return $part_of_speech;
-		}
-
-		//JMdict part of speech text, and MeCab's conjugation classes; its サ変・−ズル (信ずる) conjugates as 信じる, see VARIANT_ZURU
-		if (preg_match('/ichidan|一段|サ変・.?ズル/iu', $part_of_speech) === 1) {
-			return self::TYPE_ICHIDAN;
-		}
-		if (preg_match('/kuru verb|カ変/iu', $part_of_speech) === 1) {
-			return self::TYPE_KURU;
-		}
-		if (preg_match('/suru verb|サ変・/iu', $part_of_speech) === 1) {
-			return self::TYPE_SURU;
-		}
-		//MeCab tags する and くる as 五段 when they stand alone, and 持って来る by its first word (持つ)
-		if (preg_match('/五段/u', $part_of_speech) === 1) {
-			if ($word === 'する' || $word === '為る') {
-				return self::TYPE_SURU;
-			}
-			if (self::guessType($word, $reading) === self::TYPE_KURU) {
-				return self::TYPE_KURU;
-			}
-		}
-		//a 'su verb - precursor to the modern suru' (愛す) conjugates as a godan verb with a す ending (愛さない), not as
-		//a suru verb; the archaic nidan and yodan classes are not read as godan, so a word that has only those is left to
-		//the archaic check below (受く has no modern table), while one with a modern class too (得る) matches it above
-		if (preg_match('/godan|su verb - precursor|五段/iu', $part_of_speech) === 1) {
-			return self::TYPE_GODAN;
-		}
-		if (preg_match('/keiyodoshi|adjectival noun|na-adjective|形状詞|形容動詞/iu', $part_of_speech) === 1) {
-			return self::TYPE_NA_ADJECTIVE;
-		}
-		if (preg_match('/keiyoushi|^adjective \(|i-adjective|yoi\/ii class/i', $part_of_speech) === 1) {
-			return self::TYPE_I_ADJECTIVE;
-		}
-
-		//text that names no conjugation class above is an auxiliary (ます), a noun that takes する (勉強), an expression, a
-		//'taru' adjective, an interjection (感動詞, which contains 動詞) or an archaic class; none of these conjugate as a verb
-		if (preg_match('/auxiliary|suffix|prefix|expression|noun|particle|copula|unspecified|archaic|\'taru\'|助動詞|感動詞|四段・|[上下]二・|ラ変/iu', $part_of_speech) === 1) {
-			return NULL;
-		}
-
-		//only "verb" or "adjective": the spelling has to tell the class
-		$type = self::guessType($word, $reading);
-		if (preg_match('/adjective|形容詞/iu', $part_of_speech) === 1) {
-			if ($type === self::TYPE_I_ADJECTIVE) {
-				return self::TYPE_I_ADJECTIVE;
-			}
-			return self::TYPE_NA_ADJECTIVE;
-		}
-		if (preg_match('/verb(?!ial)|動詞/iu', $part_of_speech) === 1 && preg_match('/adverb/i', $part_of_speech) === 0 && $type !== self::TYPE_I_ADJECTIVE && $type !== self::TYPE_NA_ADJECTIVE) {
-			return $type;
-		}
-		return NULL;
-	}
-
-	/**
-	* Pick out the irregular members of a word class from the JMdict part of speech, then from the spelling.
+	* Pick out the irregular members of a word class from the spelling.
 	* @param string $word
 	* @param string $reading
 	* @param bool $has_reading FALSE when the reading was not given and is a copy of the word
 	* @param string $type One of the TYPE_ constants
-	* @param string $part_of_speech
 	* @return string One of the VARIANT_ constants
 	*/
-	private static function determineVariant($word, $reading, $has_reading, $type, $part_of_speech) : string {
+	private static function determineVariant($word, $reading, $has_reading, $type) : string {
 		switch ($type) {
 			case self::TYPE_GODAN:
-				if (preg_match('/iku\/yuku|カ行促音便/iu', $part_of_speech) === 1 || preg_match('/行く$/u', $word) === 1 || preg_match('/(^|[てで])いく$|^ゆく$/u', $reading) === 1) {
+				if (preg_match('/([行逝往]|ゆ)く$/u', $word) === 1 || preg_match('/[いゆ]く$/u', $reading) === 1) {
 					return self::VARIANT_IKU;
 				}
-				if (preg_match('/-aru special class|五段・ラ行特殊/iu', $part_of_speech) === 1 || preg_match('/(くださる|いらっしゃる|なさる|おっしゃる|ござる)$/u', $reading) === 1 || preg_match('/(下さる|為さる|仰る|御座る)$/u', $word) === 1) {
+				if (preg_match('/(くださる|らっしゃる|なさる|おっしゃる|ござる)$/u', $reading) === 1 || preg_match('/(下さる|為さる|仰る|御座る)$/u', $word) === 1) {
 					return self::VARIANT_ARU_HONORIFIC;
 				}
-				if (preg_match('/(^|[がでのはも])(ある|有る|在る)$/u', $word) === 1 || (preg_match('/irregular verb/i', $part_of_speech) === 1 && preg_match('/(ある|有る|在る)$/u', $word) === 1)) {
+				if (preg_match('/(ある|有る|在る)$/u', $word) === 1) {
 					return self::VARIANT_ARU;
 				}
 				return self::VARIANT_NONE;
@@ -417,17 +346,13 @@ class JapaneseConjugator {
 				if (preg_match('/ずる$/u', $reading) === 1) {
 					return self::VARIANT_ZURU;
 				}
-				if (preg_match('/kureru special class/i', $part_of_speech) === 1 || $word === 'くれる' || $word === '呉れる') {
+				if (preg_match('/(^|[てでを])くれる$|呉れる$/u', $word) === 1) {
 					return self::VARIANT_KURERU;
 				}
 				return self::VARIANT_NONE;
 			case self::TYPE_SURU:
-				if (preg_match('/suru verb|aux\. verb suru/i', $part_of_speech) === 1) {
-					$is_special = preg_match('/suru verb - special class/i', $part_of_speech) === 1;
-				} else {
-					$is_special = preg_match('/^[々㐀-䶿一-鿿]する$/u', $word) === 1 && preg_match(self::PATTERN_SURU_REGULAR, $word) === 0;
-				}
-				if ($is_special === FALSE) {
+				//a single kanji with する, alone or at the end of a phrase: 愛する, 功を奏する
+				if (preg_match('/(^|相|[をにとく])[々㐀-䶿一-鿿]する$/u', $word) === 0 || preg_match(self::PATTERN_SURU_REGULAR, $word) === 1) {
 					return self::VARIANT_NONE;
 				}
 				if (preg_match('/[っんッン]する$/u', $reading) === 1 || ($has_reading === FALSE && preg_match(self::PATTERN_SURU_SPECIAL_SHI, $word) === 1)) {
@@ -435,7 +360,7 @@ class JapaneseConjugator {
 				}
 				return self::VARIANT_SURU_SPECIAL_SA;
 			case self::TYPE_I_ADJECTIVE:
-				if (preg_match('/yoi\/ii class/i', $part_of_speech) === 1 || preg_match('/(^|[々㐀-䶿一-鿿]|の|が|かっこ|カッコ|かっこう|もち|気持ち|ちょうど)(いい|イイ)$|[良好善]い$/u', $word) === 1) {
+				if (preg_match('/(^|[々㐀-䶿一-鿿]|[のがにば]|[てで]も|かっこ|カッコ|かっこう|持ち|もち|ちょうど)(いい|イイ)$|[良好善]い$/u', $word) === 1) {
 					return self::VARIANT_II;
 				}
 				return self::VARIANT_NONE;
@@ -480,11 +405,14 @@ class JapaneseConjugator {
 	* @return string|null One of the TYPE_ constants, or NULL when the spelling does not tell
 	*/
 	private static function guessType($word, $reading) : ?string {
-		if (preg_match('/[いイ]$/u', $word) === 1) {
+		if (preg_match('/[いイぃ]$/u', $word) === 1) {
 			if (preg_match(self::PATTERN_NA_ADJECTIVE, $word) === 1 || preg_match(self::PATTERN_NA_ADJECTIVE, $reading) === 1) {
 				return self::TYPE_NA_ADJECTIVE;
 			}
 			return self::TYPE_I_ADJECTIVE;
+		}
+		if (preg_match(self::PATTERN_NA_ADJECTIVE_WORD, $word) === 1) {
+			return self::TYPE_NA_ADJECTIVE;
 		}
 		if (array_key_exists(self::getLastCharacter($word), self::GODAN_ROWS) === FALSE) {
 			return NULL;
@@ -503,7 +431,8 @@ class JapaneseConjugator {
 		if (preg_match('/出[来來]る$/u', $word) === 1) {
 			return self::TYPE_ICHIDAN;
 		}
-		if (preg_match('/[来來]る$|(^|[てで])くる$/u', $word) === 1 && preg_match('/([来來]|く)る$/u', $reading) === 1) {
+		//くる after て, に, が or と is 来る (頭にくる), but not in 皮肉る written ひにくる
+		if (preg_match('/[来來]る$|(^|[てでがと]|[^ひ]に|頭|寄せ|迫り)くる$/u', $word) === 1 && preg_match('/([来來]|く)る$/u', $reading) === 1) {
 			return self::TYPE_KURU;
 		}
 
@@ -531,7 +460,7 @@ class JapaneseConjugator {
 			case self::TYPE_KURU:
 				return preg_match('/(来る|來る|くる)$/u', $text) === 1;
 			case self::TYPE_I_ADJECTIVE:
-				return preg_match('/.[いイ]$/us', $text) === 1;
+				return preg_match('/.[いイぃ]$/us', $text) === 1;
 			default:
 				return TRUE;
 		}

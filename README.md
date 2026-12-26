@@ -4,7 +4,7 @@ Conjugate Japanese verbs and adjectives in PHP: 食べる → 食べない, 食�
 
 - One file, no dependencies and no extensions (`mbstring` is not used)
 - Godan, ichidan, する and 来る verbs, i-adjectives and na-adjectives, including the irregular ones
-- Accepts part of speech text from JMdict and MeCab, or works the type out from the spelling
+- Works out the type of word from its spelling, so the word is usually all you need to pass
 
 The same library is available for JavaScript as [japanese-conjugator-js](https://github.com/yomitai/japanese-conjugator-js). Both take the same arguments and return the same result.
 
@@ -24,7 +24,7 @@ It needs PHP 7.1 or later.
 ```php
 require 'JapaneseConjugator.php'; // or Composer's vendor/autoload.php
 
-$table = JapaneseConjugator::conjugate('食べる', 'たべる', 'ichidan');
+$table = JapaneseConjugator::conjugate('食べる', 'たべる');
 
 foreach ($table['inflections'] as $row) {
 	echo $row['form'], ': ', $row['affirmative'], ' / ', $row['negative'], "\n";
@@ -34,28 +34,62 @@ foreach ($table['inflections'] as $row) {
 // ...
 ```
 
-## `JapaneseConjugator::conjugate($word, $reading, $part_of_speech)`
+### More examples
+
+Each call returns every form. This helper picks out one of them:
+
+```php
+function form($table, $form, $side) {
+	$rows = array_column($table['inflections'], NULL, 'form');
+	return $rows[$form][$side];
+}
+
+// A godan verb
+echo form(JapaneseConjugator::conjugate('書く'), 'Te-form', 'affirmative'), "\n"; // 書いて
+
+// An ichidan verb
+echo form(JapaneseConjugator::conjugate('食べる'), 'Past, polite', 'affirmative'), "\n"; // 食べました
+
+// The irregular verbs
+echo form(JapaneseConjugator::conjugate('する'), 'Potential', 'affirmative'), "\n"; // できる
+echo form(JapaneseConjugator::conjugate('来る', 'くる'), 'Non-past', 'negative_reading'), "\n"; // こない
+echo form(JapaneseConjugator::conjugate('行く'), 'Past', 'affirmative'), "\n"; // 行った
+
+// Adjectives
+echo form(JapaneseConjugator::conjugate('高い'), 'Past', 'negative'), "\n"; // 高くなかった
+echo form(JapaneseConjugator::conjugate('いい'), 'Non-past', 'negative'), "\n"; // よくない
+echo form(JapaneseConjugator::conjugate('静か'), 'Te-form', 'affirmative'), "\n"; // 静かで
+
+// Spelled the same: 切る or 着る
+echo form(JapaneseConjugator::conjugate('きる', '', 'godan'), 'Non-past', 'negative'), "\n"; // きらない
+echo form(JapaneseConjugator::conjugate('きる', '', 'ichidan'), 'Non-past', 'negative'), "\n"; // きない
+
+// A noun that takes する
+echo form(JapaneseConjugator::conjugate('勉強', 'べんきょう', 'suru'), 'Volitional', 'affirmative'), "\n"; // 勉強しよう
+
+// Not a verb or adjective
+try {
+	JapaneseConjugator::conjugate('ありがとうございました');
+} catch (InvalidArgumentException $e) {
+	echo $e->getMessage(), "\n"; // The type of this word is not clear from its spelling: pass the type if it is a verb or adjective
+}
+```
+
+## `JapaneseConjugator::conjugate($word, $reading, $type)`
 
 | Argument | |
 |---|---|
 | `word` | The dictionary form: `食べる`, `高い`, `静か` |
 | `reading` | Optional. The dictionary form in kana. Without it, the `_reading` fields repeat the written forms |
-| `part_of_speech` | Optional, but recommended. The type of word, see below |
+| `type` | Optional. `godan`, `ichidan`, `suru`, `kuru`, `i_adjective` or `na_adjective`, also available as constants such as `JapaneseConjugator::TYPE_GODAN` |
 
-`part_of_speech` can be:
+### When to pass the type
 
-- one of the types: `godan`, `ichidan`, `suru`, `kuru`, `i_adjective`, `na_adjective` (also available as constants, such as `JapaneseConjugator::TYPE_GODAN`)
-- the full part of speech text from JMdict, such as `Godan verb with 'ru' ending`. The short codes (`v5r`) are not recognised
-- the part of speech and conjugation type from MeCab with IPAdic, such as `動詞 五段・ラ行`. Analyse the dictionary form on its own. MeCab tags a few words wrongly (割る as 一段), and the type it gives is used as it is
+Without a type, it is worked out from the spelling. That covers nearly all verbs and i-adjectives, including exceptions such as 走る and 帰る, and the common na-adjectives. Pass the type for:
 
-A noun passed as `suru` gets する added: `勉強` is conjugated as `勉強する`.
-
-### Leaving out the part of speech
-
-The type is then worked out from the spelling. This is right for most words, including common exceptions such as 走る and 帰る, but spelling cannot settle everything:
-
-- きる is conjugated as 着る (ichidan), not 切る (godan). Write the kanji or pass the type.
-- Most na-adjectives look like nouns, so `静か` without a type is an error. Pass `na_adjective`.
+- **Words that are spelled the same.** きる is conjugated as 着る (ichidan), not 切る (godan). Writing the kanji also settles it.
+- **Less common na-adjectives.** They look like nouns, so without a type they are an error.
+- **Nouns that take する.** `勉強` with the type `suru` is conjugated as `勉強する`.
 
 ### Result
 
@@ -75,8 +109,7 @@ An array, shown here as JSON:
 			"affirmative_reading": "たべる",
 			"negative_reading": "たべない"
 		}
-	],
-	"alternatives": []
+	]
 }
 ```
 
@@ -88,11 +121,9 @@ An array, shown here as JSON:
 
 A form that does not exist, such as the negative volitional, is an empty string.
 
-`alternatives` holds further tables of the same shape. It is only filled when JMdict text says that a word of another type also takes する: 心配 is a na-adjective, with 心配する as an alternative.
-
 ### Errors
 
-`conjugate()` throws an `InvalidArgumentException` when the word is empty, is not a verb or adjective, or does not have the ending its type requires.
+`conjugate()` throws an `InvalidArgumentException` when the word is empty, is not a verb or adjective, does not have the ending its type requires, or the type is not one of the six.
 
 ## Irregular words
 
@@ -104,7 +135,7 @@ These are handled: する, 来る, 行く, ある, いい and its compounds (格
 php tests/run.php
 ```
 
-The expected results are in `tests/cases.json`, which is the same file in both libraries. To report a wrong conjugation, open an issue with the word, its reading, the part of speech you passed and the form you expected.
+The expected results are in `tests/cases.json`, which is the same file in both libraries. To report a wrong conjugation, open an issue with the word, its reading, the type you passed and the form you expected.
 
 ## License
 
