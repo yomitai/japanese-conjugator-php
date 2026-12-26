@@ -1,0 +1,39 @@
+{
+	"name": "yomitai/japanese-conjugator-php",
+	"description": "Conjugate Japanese verbs and adjectives, with kana readings. One file, no dependencies, no mbstring.",
+	"type": "library",
+	"keywords": [
+		"japanese",
+		"japanese-language",
+		"conjugation",
+		"conjugator",
+		"inflection",
+		"verbs",
+		"adjectives",
+		"jmdict",
+		"mecab",
+		"nihongo"
+	],
+	"homepage": "https://github.com/yomitai/japanese-conjugator-php",
+	"authors": [
+		{
+			"name": "Yomitai"
+		}
+	],
+	"support": {
+		"issues": "https://github.com/yomitai/japanese-conjugator-php/issues",
+		"source": "https://github.com/yomitai/japanese-conjugator-php"
+	},
+	"license": "MIT",
+	"require": {
+		"php": ">=7.1"
+	},
+	"autoload": {
+		"classmap": [
+			"JapaneseConjugator.php"
+		]
+	},
+	"scripts": {
+		"test": "php tests/run.php"
+	}
+}
