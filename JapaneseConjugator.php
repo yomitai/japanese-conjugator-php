@@ -23,9 +23,9 @@ class JapaneseConjugator {
 	const VARIANT_II = 'ii'; //いい and its compounds (格好いい): よくない, not いくない
 	const VARIANT_KURERU = 'kureru'; //くれる: the imperative is くれ, not くれろ
 	const VARIANT_NONE = '';
-	const VARIANT_OTONAU = 'otonau'; //訪う read おとなう: 訪って; read とう it is one of the うて verbs, 訪うて
 	const VARIANT_SURU_SPECIAL = 'suru_special'; //single kanji + する (達する): the potential is 達せる, not 達できる
 	const VARIANT_SURU_SPECIAL_SA = 'suru_special_sa'; //the same, when the kanji reading does not end in っ or ん: 愛さない, 属さない, but 達しない, 関しない
+	const VARIANT_UTE = 'ute'; //問う, 請う, 乞う, 恋う, and 訪う read とう: 問うて, not 問って
 	const VARIANT_ZURU = 'zuru'; //信ずる: conjugates as 信じる apart from 信ずる and 信ずれば
 
 	//the last kana of a godan verb => its a, i, e and o rows
@@ -114,13 +114,12 @@ class JapaneseConjugator {
 		$stem = self::removeLastCharacter($base);
 		$row = self::GODAN_ROWS[$last];
 
-		//te / ta forms depend on the final syllable, with 行く and the うて verbs (問う, 請う, 乞う, 恋う, 訪う) irregular, also at
-		//the end of a phrase (許しを請う, 罪に問う, and their readings ゆるしをこう, つみにとう)
+		//te / ta forms depend on the final syllable, with 行く and the うて verbs (問う, 請う, 乞う, 恋う, 訪う) irregular
 		if ($variant === self::VARIANT_IKU) {
 			//行く is 行って; its reading ゆく borrows いって
 			$te = preg_replace('/ゆ$/u', 'い', $stem) . 'って';
 			$ta = preg_replace('/ゆ$/u', 'い', $stem) . 'った';
-		} else if ($variant !== self::VARIANT_OTONAU && preg_match('/([問請乞恋訪]う|(^|を|に)[とこ]う|うらどう)$/u', $base) === 1) {
+		} else if ($variant === self::VARIANT_UTE) {
 			$te = $base . 'て';
 			$ta = $base . 'た';
 		} else if ($last === 'く') {
@@ -343,8 +342,11 @@ class JapaneseConjugator {
 				if (preg_match('/(ある|有る|在る)$/u', $word) === 1) {
 					return self::VARIANT_ARU;
 				}
-				if (preg_match('/おとなう$/u', $reading) === 1) {
-					return self::VARIANT_OTONAU;
+				if (preg_match('/[問請乞恋訪]う$/u', $word) === 1 && preg_match('/おとなう$/u', $reading) === 0) {
+					return self::VARIANT_UTE; //訪う read おとなう is regular: 訪って
+				}
+				if (preg_match('/(^|を|に)(とう|こう)$/u', $word) === 1) {
+					return self::VARIANT_UTE; //the same verbs written in kana, alone or after a particle (ゆるしをこう, つみにとう)
 				}
 				return self::VARIANT_NONE;
 			case self::TYPE_ICHIDAN:
